@@ -201,7 +201,7 @@ class BakeController(
     }
 
     private fun key(item: RafItem, r: Recipe) =
-        (item.uri.toString() + "|" + r.copy(name = "", notes = "").hashCode()).hashCode().toUInt().toString(16)
+        (item.uri.toString() + "|" + r.copy(name = "", notes = "").hashCode() + "|v" + FujiBaker.PATCH_VERSION).hashCode().toUInt().toString(16)
 
     private fun cacheFile(item: RafItem, r: Recipe) = File(cacheDir, key(item, r) + ".jpg")
 

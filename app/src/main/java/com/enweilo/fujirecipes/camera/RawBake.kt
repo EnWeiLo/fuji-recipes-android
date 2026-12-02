@@ -122,7 +122,12 @@ class FujiBaker(private val cam: PtpCam, private val log: (String) -> Unit) {
         private const val PROP_PROFILE = 0xD185
 
         // field positions in the camera's own profile (FilmKit, confirmed on X100VI)
+        /** Bumped whenever [patch] changes what it writes, so cached bakes from the old rules are not reused. */
+        const val PATCH_VERSION = 2
+
         private const val DYNAMIC_RANGE = 6
+        private const val D_RANGE_PRIORITY = 7
+        private const val SMOOTH_SKIN = 11
         private const val FILM = 8
         private const val GRAIN = 9
         private const val CHROME = 10
@@ -151,25 +156,34 @@ class FujiBaker(private val cam: PtpCam, private val log: (String) -> Unit) {
             fun set(idx: Int, v: Int) {
                 if (idx < n && off + idx * 4 + 4 <= out.size && off >= 2) bb.putInt(off + idx * 4, v)
             }
+            fun get(idx: Int): Int? = if (idx < n && off >= 2 && off + idx * 4 + 4 <= out.size) bb.getInt(off + idx * 4) else null
             fun tenths(t: String) = ((t.replace("+", "").toFloatOrNull() ?: 0f) * 10f).roundToInt()
             fun whole(t: String) = t.replace("+", "").toIntOrNull() ?: 0
 
-            Tables.FILM.codeOf(Tables.normalizeFilm(r.filmSim))?.let { set(FILM, it) }
-            if (r.dr != "自動" && r.dr != "AUTO") Tables.DR.codeOf(r.dr)?.takeIf { it > 0 }?.let { set(DYNAMIC_RANGE, it) }
-            Tables.GRAIN.codeOf(Tables.normalizeLabel(r.grain))?.let { set(GRAIN, it) }
-            Tables.FX.codeOf(Tables.normalizeLabel(r.colorChrome))?.let { set(CHROME, it) }
-            Tables.FX.codeOf(Tables.normalizeLabel(r.colorChromeBlue))?.let { set(CHROME_BLUE, it) }
-            Tables.WB.codeOf(Tables.normalizeLabel(r.wb))?.let { code ->
-                set(WB, code)
-                if (code == 0x8007) set(KELVIN, r.kelvin.filter { it.isDigit() }.toIntOrNull() ?: 5500)
-            }
+            // Every field is written, so nothing from the settings the RAW was shot with leaks through.
+            val film = Tables.FILM.codeOf(Tables.normalizeFilm(r.filmSim))
+                ?: throw PtpException("看不懂這個食譜的底片模擬「${r.filmSim}」")
+            set(FILM, film)
+            // D-range priority overrides DR, highlight and shadow; recipes never use it
+            set(D_RANGE_PRIORITY, 0)
+            set(SMOOTH_SKIN, 1)
+            val dr = Tables.DR.codeOf(r.dr)?.takeIf { it > 0 }
+                ?: get(DYNAMIC_RANGE).takeIf { it == 100 || it == 200 } // auto: what the camera picked for this scene
+                ?: 100
+            set(DYNAMIC_RANGE, dr)
+            set(GRAIN, Tables.GRAIN.codeOf(Tables.normalizeLabel(r.grain)) ?: 1)
+            set(CHROME, Tables.FX.codeOf(Tables.normalizeLabel(r.colorChrome)) ?: 1)
+            set(CHROME_BLUE, Tables.FX.codeOf(Tables.normalizeLabel(r.colorChromeBlue)) ?: 1)
+            val wb = Tables.WB.codeOf(Tables.normalizeLabel(r.wb)) ?: 0x0002
+            set(WB, wb)
+            if (wb == 0x8007) set(KELVIN, r.kelvin.filter { it.isDigit() }.toIntOrNull() ?: 5500)
             set(SHIFT_R, whole(r.shiftR))
             set(SHIFT_B, whole(r.shiftB))
             set(HIGHLIGHT, tenths(r.highlight))
             set(SHADOW, tenths(r.shadow))
-            if (Tables.normalizeFilm(r.filmSim) !in Tables.MONO) set(COLOR, tenths(r.color))
+            set(COLOR, if (Tables.normalizeFilm(r.filmSim) in Tables.MONO) 0 else tenths(r.color))
             set(SHARPNESS, tenths(r.sharpness))
-            r.nr.replace("+", "").toIntOrNull()?.let { v -> Tables.NR_ENCODE[v]?.let { set(NR, it) } }
+            set(NR, Tables.NR_ENCODE[r.nr.replace("+", "").toIntOrNull() ?: 0] ?: Tables.NR_ENCODE.getValue(0))
             set(CLARITY, tenths(r.clarity))
             return out
         }

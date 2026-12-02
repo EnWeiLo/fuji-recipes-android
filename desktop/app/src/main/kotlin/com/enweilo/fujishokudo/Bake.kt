@@ -137,7 +137,7 @@ class BakeModel(
 
     private fun key(f: File, r: Recipe): String {
         val look = r.copy(id = "", name = "", notes = "", photos = emptyList(), createdAt = 0, updatedAt = 0, ev = "", iso = "")
-        val s = f.absolutePath + "|" + f.length() + "|" + f.lastModified() + "|" + look.hashCode()
+        val s = f.absolutePath + "|" + f.length() + "|" + f.lastModified() + "|" + look.hashCode() + "|v" + FujiBaker.PATCH_VERSION
         return Integer.toHexString(s.hashCode()) + Integer.toHexString(s.reversed().hashCode())
     }
 
