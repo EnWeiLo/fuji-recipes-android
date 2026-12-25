@@ -130,6 +130,14 @@ class MagazineShotTest {
             }
             Thread.sleep(1500)
             shot(inst, "m_05_polaroid_full")
+            val dev = androidx.test.uiautomator.UiDevice.getInstance(inst)
+            val tool = dev.findObjects(androidx.test.uiautomator.By.text("食譜")).minByOrNull { it.visibleBounds.top }
+            tool?.click()
+            Thread.sleep(1200)
+            shot(inst, "m_05b_polaroid_recipe_tool")
+            dev.swipe(540, 2000, 540, 1300, 20)
+            Thread.sleep(800)
+            shot(inst, "m_05c_polaroid_recipe_tool_scrolled")
 
             inst.runOnMainSync { c.tab = Tab.Camera }
             Thread.sleep(1200)

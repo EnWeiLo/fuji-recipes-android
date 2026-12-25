@@ -377,7 +377,7 @@ object Card {
         val recipeLines = st.recipeLines
         val full = st.recipePrint == RecipePrint.Full
         recipeLines.forEachIndexed { i, line ->
-            rows.add(Row(line, null, fontSizeLeft * (if (full) (if (i == 0) 0.6f else 0.52f) else 0.66f), if (i == 0) 600 else 500, false))
+            rows.add(Row(line, null, fontSizeLeft * (if (full) (if (i == 0) 0.6f else 0.52f) else 0.8f), if (i == 0) 600 else 500, false))
         }
         rows.forEach { if (it.logo) it.size *= 0.8f }
 
