@@ -39,13 +39,10 @@ fun CameraTab(c: AppController, onPickRecipe: (SheetSpec) -> Unit, onAskWrite: (
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topInset() + 16.dp, bottom = 130.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = topInset() + 18.dp, bottom = 130.dp),
     ) {
         item {
-            Column(Modifier.padding(start = 6.dp, bottom = 10.dp)) {
-                Txt("連線", 34, FontWeight.Bold)
-                Txt("用 OTG 線接上富士相機，寫入或讀取 C1–C7", 15, color = p.sub)
-            }
+            Masthead("連線 · USB OTG", "相機連線", "用 OTG 線接上富士相機，寫入或讀取 C1–C7", Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp))
         }
 
         // ---- connection ----

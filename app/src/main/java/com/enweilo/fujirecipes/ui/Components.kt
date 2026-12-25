@@ -519,3 +519,21 @@ fun InkSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
 fun Kicker(text: String, modifier: Modifier = Modifier, color: Color = Pal.sub) {
     Txt(text, 11, FontWeight.Normal, color, modifier, maxLines = 1, tracking = 2f)
 }
+
+/** Page header: small caption, big serif title, a line of explanation, an ink rule underneath. */
+@Composable
+fun Masthead(kicker: String, title: String, subtitle: String = "", modifier: Modifier = Modifier) {
+    val p = Pal
+    Column(
+        modifier
+            .fillMaxWidth()
+            .drawBehind {
+                drawRect(p.ink, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+            }
+            .padding(bottom = 12.dp),
+    ) {
+        Kicker(kicker)
+        Txt(title, 34, FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
+        if (subtitle.isNotEmpty()) Txt(subtitle, 14, color = p.sub, modifier = Modifier.padding(top = 4.dp))
+    }
+}

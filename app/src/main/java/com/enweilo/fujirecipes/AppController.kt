@@ -48,7 +48,7 @@ class AppController(private val app: Application) {
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     /** The 拍立得 tab keeps its own state (photos, styles, saving). */
-    val polaroid = PolaroidController(app, scope) { text -> showToast(text) }
+    val polaroid = PolaroidController(app, scope, toast = { text -> showToast(text) }, recipes = { recipes })
 
     /** The 烘焙 tab: the camera develops RAW files with a recipe. */
     val bake = com.enweilo.fujirecipes.bake.BakeController(

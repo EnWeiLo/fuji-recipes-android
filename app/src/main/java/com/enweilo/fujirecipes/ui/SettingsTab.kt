@@ -43,9 +43,9 @@ fun SettingsTab(c: AppController) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topInset() + 16.dp, bottom = 130.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = topInset() + 18.dp, bottom = 130.dp),
     ) {
-        item { Txt("設定", 34, FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)) }
+        item { Masthead("富士食堂 · build ${c.installedBuild}", "設定", modifier = Modifier.padding(horizontal = 4.dp)) }
 
         item { SectionLabel("外觀") }
         item {
@@ -53,8 +53,6 @@ fun SettingsTab(c: AppController) {
                 Box(Modifier.padding(10.dp)) {
                     SegmentedControl(listOf("跟隨系統", "淺色", "深色"), c.themeMode) { c.setTheme(it) }
                 }
-                Divider()
-                ToggleRow("背景緩慢流動", c.bgMotion) { c.changeBgMotion(it) }
             }
         }
 

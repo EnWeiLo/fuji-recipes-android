@@ -138,7 +138,7 @@ fun EditScreen(c: AppController) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(r.photos) { id ->
                             Box {
-                                PhotoImage(c, id, 300, Modifier.size(96.dp).clip(RoundedCornerShape(18.dp)))
+                                PhotoImage(c, id, 300, Modifier.size(96.dp).clip(RoundedCornerShape(3.dp)))
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
@@ -156,7 +156,7 @@ fun EditScreen(c: AppController) {
                                 Box(
                                     Modifier
                                         .size(96.dp)
-                                        .clip(RoundedCornerShape(18.dp))
+                                        .clip(RoundedCornerShape(3.dp))
                                         .background(p.field)
                                         .tap { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                                     contentAlignment = Alignment.Center,

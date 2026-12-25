@@ -28,6 +28,14 @@ enum class Src(val label: String) {
 
 class CamPart(val text: String, val mark: String?)
 
+/** How much of the film recipe goes under the picture. */
+enum class RecipePrint(val label: String) {
+    Off("不印"),
+    Name("簡潔"),
+    Standard("標準"),
+    Full("完整"),
+}
+
 data class PState(
     val frame: Frame = Frame.White,
     val ratio: Ratio = Ratio.Orig,
@@ -64,7 +72,40 @@ data class PState(
     val rawMake: String = "",
     val rawModel: String = "",
     val isPhone: Boolean = false,
+    /** Settings the camera wrote into this photo (Fujifilm only). */
+    val shot: com.enweilo.fujirecipes.data.Recipe? = null,
+    /** Exposure compensation from the photo, e.g. "−2/3". */
+    val evText: String = "",
+    /** What gets printed: the photo's own settings, or a saved recipe the user picked. */
+    val printRecipe: com.enweilo.fujirecipes.data.Recipe? = null,
+    /** Name of the saved recipe that matches the photo's settings, if any. */
+    val matchedName: String = "",
+    val recipePrint: RecipePrint = RecipePrint.Off,
 ) {
+    /** Lines of recipe text for the card, from short to the full spec sheet. */
+    val recipeLines: List<String>
+        get() {
+            val r = printRecipe ?: return emptyList()
+            if (recipePrint == RecipePrint.Off) return emptyList()
+            fun m(v: String) = v.replace("-", "−")
+            val film = r.filmSim.substringBefore(" / ").trim()
+            val title = r.name.ifBlank { matchedName }.ifBlank { film }
+            val wb = if (r.wb == "色溫") "${r.kelvin}K" else r.wb
+            val ev = (r.ev.ifBlank { evText }).let { if (it.isBlank()) "" else m(it) + " EV" }
+            return when (recipePrint) {
+                RecipePrint.Off -> emptyList()
+                RecipePrint.Name -> listOf(title)
+                RecipePrint.Standard -> listOf(listOf(title, wb, ev).filter { it.isNotBlank() }.joinToString(" · "))
+                RecipePrint.Full -> listOf(
+                    listOf(title, if (title != film) film else "", r.dr, "$wb R${m(r.shiftR)} B${m(r.shiftB)}")
+                        .filter { it.isNotBlank() }.joinToString("  ·  "),
+                    "高光 ${m(r.highlight)}   暗部 ${m(r.shadow)}   色彩 ${m(r.color)}   銳利 ${m(r.sharpness)}   清晰 ${m(r.clarity)}",
+                    listOf("降噪 ${m(r.nr)}", "顆粒 ${r.grain.replace('／', '/')}", "色效 ${r.colorChrome}", "色效藍 ${r.colorChromeBlue}", ev)
+                        .filter { it.isNotBlank() }.joinToString("   "),
+                )
+            }
+        }
+
     val brand: String
         get() = normalizeBrand(
             when (brandChoice) {
@@ -203,6 +244,9 @@ fun stateFromMeta(meta: Meta): PState {
         fnum = fmtF(meta.fnum),
         shut = fmtShutter(meta.shut),
         dateText = date,
+        shot = meta.fuji,
+        evText = FujiMakerNote.evText(meta.ev),
+        printRecipe = meta.fuji,
     )
 }
 
@@ -214,4 +258,6 @@ class Meta(
     val fnum: Double = 0.0,
     val shut: Double = 0.0,
     val date: String = "",
+    val ev: Double = 0.0,
+    val fuji: com.enweilo.fujirecipes.data.Recipe? = null,
 )

@@ -38,7 +38,59 @@ class PolaroidController(
     private val app: Application,
     private val scope: CoroutineScope,
     private val toast: (String) -> Unit,
+    /** The saved recipes, to recognise which one a photo was shot with. */
+    private val recipes: () -> List<com.enweilo.fujirecipes.data.Recipe> = { emptyList() },
 ) {
+    private val prefs = app.getSharedPreferences("polaroid", android.content.Context.MODE_PRIVATE)
+
+    /** Use the settings a Fujifilm camera wrote into each photo. */
+    var autoRead by mutableStateOf(prefs.getBoolean("autoRead", true))
+        private set
+
+    /** The print style last chosen; new photos start with it. */
+    var lastPrint by mutableStateOf(
+        runCatching { RecipePrint.valueOf(prefs.getString("print", RecipePrint.Standard.name)!!) }.getOrDefault(RecipePrint.Standard),
+    )
+        private set
+
+    fun changeAutoRead(on: Boolean) {
+        autoRead = on
+        prefs.edit().putBoolean("autoRead", on).apply()
+        update { st ->
+            if (on && st.shot != null) st.copy(printRecipe = st.shot, recipePrint = if (st.recipePrint == RecipePrint.Off) lastPrint else st.recipePrint)
+            else if (!on && st.printRecipe === st.shot) st.copy(printRecipe = null, recipePrint = RecipePrint.Off)
+            else st
+        }
+    }
+
+    fun setRecipePrint(mode: RecipePrint) {
+        if (mode != RecipePrint.Off) {
+            lastPrint = mode
+            prefs.edit().putString("print", mode.name).apply()
+        }
+        update { it.copy(recipePrint = mode) }
+    }
+
+    /** Print a saved recipe on this card instead of what the photo says. */
+    fun useSavedRecipe(r: com.enweilo.fujirecipes.data.Recipe) = update {
+        it.copy(printRecipe = r, matchedName = "", recipePrint = if (it.recipePrint == RecipePrint.Off) lastPrint else it.recipePrint)
+    }
+
+    /** Back to the photo's own settings. */
+    fun usePhotoRecipe() = update { st ->
+        val shot = st.shot ?: return@update st
+        st.copy(printRecipe = shot, matchedName = matchOf(shot))
+    }
+
+    private fun matchOf(shot: com.enweilo.fujirecipes.data.Recipe): String =
+        recipes().firstOrNull { FujiMakerNote.sameSettings(shot, it) }?.name ?: ""
+
+    private fun withRecipe(st: PState): PState {
+        val shot = st.shot
+        if (shot == null || !autoRead) return st.copy(printRecipe = null, recipePrint = RecipePrint.Off)
+        return st.copy(printRecipe = shot, matchedName = matchOf(shot), recipePrint = lastPrint)
+    }
+
     init {
         Fonts.init(app)
         Logos.init(app)
@@ -77,7 +129,7 @@ class PolaroidController(
 
     private fun makeItem(uri: Uri): PhotoItem? {
         val thumb = Photos.decode(app, uri, 260) ?: return null
-        val state = stateFromMeta(Photos.readMeta(app, uri))
+        val state = withRecipe(stateFromMeta(Photos.readMeta(app, uri)))
         return PhotoItem(nextId++, uri, thumb, state)
     }
 
@@ -131,6 +183,7 @@ class PolaroidController(
                     noteSize = old.noteSize, noteText = old.noteText, color = old.color, sizeLeft = old.sizeLeft,
                     showCam = old.showCam, showExp = old.showExp, dateOn = old.dateOn, dateSize = old.dateSize,
                     dateRight = old.dateRight, bannerDateTop = old.bannerDateTop, datePos = old.datePos, shotOn = old.shotOn,
+                    recipePrint = if (item.state.printRecipe != null) old.recipePrint else RecipePrint.Off,
                 )
                 if (!next.hasExposure) next = next.copy(showExp = false)
                 item.state = next
@@ -222,6 +275,7 @@ class PolaroidController(
                 noteFont = from.noteFont,
                 noteSize = from.noteSize,
                 sizeLeft = from.sizeLeft,
+                recipePrint = if (it.printRecipe != null) from.recipePrint else it.recipePrint,
             )
         }
         toast("已套用第 ${sourceIndex + 1} 張的設定")

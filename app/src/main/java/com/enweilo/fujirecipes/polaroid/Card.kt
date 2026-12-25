@@ -78,7 +78,8 @@ object Card {
         val story = st.ratio == Ratio.Story
         val side = if (story) 50f else (pw * 0.05f).roundToInt().toFloat()
         val top = if (story) 250f else side
-        val bottom = if (story) 180f else (pw * (if (st.ratio == Ratio.Insta) 0.15f else 0.22f)).roundToInt().toFloat()
+        val spec = st.recipePrint == RecipePrint.Full && st.recipeLines.isNotEmpty()
+        val bottom = if (story) 180f else (pw * (if (st.ratio == Ratio.Insta) 0.15f else if (spec) 0.30f else 0.22f)).roundToInt().toFloat()
         val safe = if (story) 250f else 0f
         return Geo(pw, ph, side, top, bottom, safe, pw + side * 2, top + ph + bottom + safe, null)
     }
@@ -103,6 +104,7 @@ object Card {
         if (st.showCam && st.camParts.isNotEmpty()) return true
         if (!st.isPhone && st.lens.isNotBlank()) return true
         if (st.showExp && st.hasExposure && st.expLineCard.isNotEmpty()) return true
+        if (st.recipeLines.isNotEmpty()) return true
         return false
     }
 
@@ -372,13 +374,19 @@ object Card {
         if (cameraParts.isNotEmpty()) rows.add(Row(null, cameraParts, fontSizeLeft, 700, cameraParts.any { it.mark != null }))
         if (lensText.isNotEmpty()) rows.add(Row(lensText, null, fontSizeLeft * 0.82f, 500, false))
         if (expText.isNotEmpty()) rows.add(Row(expText, null, fontSizeLeft * 0.7f, 500, false))
+        val recipeLines = st.recipeLines
+        val full = st.recipePrint == RecipePrint.Full
+        recipeLines.forEachIndexed { i, line ->
+            rows.add(Row(line, null, fontSizeLeft * (if (full) (if (i == 0) 0.6f else 0.52f) else 0.66f), if (i == 0) 600 else 500, false))
+        }
         rows.forEach { if (it.logo) it.size *= 0.8f }
 
-        val rowGap = fontSizeLeft * (if (expText.isNotEmpty()) 0.25f else 0.4f)
-        val available = g.bottom * (if (expText.isNotEmpty()) 0.82f else 0.58f)
+        val dense = expText.isNotEmpty() || recipeLines.isNotEmpty()
+        val rowGap = fontSizeLeft * (if (dense) 0.25f else 0.4f)
+        val available = g.bottom * (if (dense) 0.82f else 0.58f)
         val natural = rows.sumOf { it.size.toDouble() }.toFloat() + max(0, rows.size - 1) * rowGap
         val factor = min(1f, available / max(1f, natural))
-        var currentY = photoY + g.photoH + g.bottom * (if (expText.isNotEmpty()) 0.49f else 0.46f) - natural * factor / 2f
+        var currentY = photoY + g.photoH + g.bottom * (if (dense) 0.49f else 0.46f) - natural * factor / 2f
         val centerWidth = g.photoW * 0.92f
 
         if (st.ratio == Ratio.Story && rows.isNotEmpty()) {
@@ -503,6 +511,7 @@ object Card {
         if (parts.isNotEmpty()) rows.add(BRow(null, parts, size * 0.8f))
         if (!st.isPhone && st.lens.isNotEmpty()) rows.add(BRow(st.lens, null, size * 0.72f))
         if (st.showExp && st.hasExposure) rows.add(BRow(st.expLineBanner, null, size * 0.56f))
+        st.recipeLines.forEachIndexed { i, line -> rows.add(BRow(line, null, size * (if (i == 0) 0.6f else 0.48f))) }
         var wanted = 290f
         for (row in rows) {
             val p = textPaint(font, row.size, 500, 0)

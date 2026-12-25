@@ -1,5 +1,9 @@
 package com.enweilo.fujirecipes.ui
 
+import androidx.compose.foundation.lazy.items
+
+import com.enweilo.fujirecipes.polaroid.RecipePrint
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -133,7 +137,8 @@ fun PolaroidTab(c: AppController, onSheet: (SheetSpec) -> Unit) {
         Column(Modifier.fillMaxSize()) {
             Spacer(Modifier.height(topInset() + 60.dp))
             Box(
-                Modifier.fillMaxWidth().height(previewH + 14.dp).padding(horizontal = 16.dp, vertical = 7.dp),
+                Modifier.fillMaxWidth().height(previewH + 34.dp).padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(4.dp)).background(Pal.stage).padding(14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 CardPreview(
@@ -158,7 +163,7 @@ fun PolaroidTab(c: AppController, onSheet: (SheetSpec) -> Unit) {
             }
             if (pc.items.isNotEmpty()) PhotoStrip(pc, onMore = { morePicker.launch(imageOnly) })
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Segmented(listOf("照片", "版型", "文字", "日期"), section) { section = it }
+                ToolRow(listOf("照片", "版型", "文字", "日期", "食譜"), section) { section = it }
             }
             LazyColumn(
                 Modifier.fillMaxWidth().weight(1f),
@@ -179,7 +184,8 @@ fun PolaroidTab(c: AppController, onSheet: (SheetSpec) -> Unit) {
                             )
                             1 -> StyleSection(pc)
                             2 -> TextSection(pc, onSheet, onColor = { colorOpen = true })
-                            else -> DateSection(pc, onSheet)
+                            3 -> DateSection(pc, onSheet)
+                            else -> RecipeSection(c)
                         }
                     }
                 }
@@ -220,12 +226,15 @@ fun PolaroidActions(c: AppController, backdrop: Backdrop) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = topInset() + 8.dp, start = 22.dp, end = 16.dp)
-            .height(44.dp),
+            .padding(top = topInset() + 6.dp, start = 20.dp, end = 16.dp)
+            .height(52.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Txt("拍立得", 30, FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+        Column(Modifier.weight(1f)) {
+            Kicker("拍立得 · " + (pc.current?.state?.ratio?.label ?: "選一張照片").uppercase())
+            Txt("今天的一張", 26, FontWeight.Bold, maxLines = 1)
+        }
         if (pc.items.size > 1) {
             GlassTextButton("ZIP", backdrop, { pc.saveAllZip() }, enabled = ready, height = 40.dp, sidePadding = 14.dp)
         }
@@ -238,9 +247,9 @@ fun PolaroidActions(c: AppController, backdrop: Backdrop) {
                 .align(Alignment.TopCenter)
                 .padding(top = topInset() + 58.dp)
                 .clip(CircleShape)
-                .background(Color(0xE61C1C1E))
+                .background(Pal.ink)
                 .padding(horizontal = 14.dp, vertical = 6.dp),
-        ) { Txt(pc.progress, 13, FontWeight.Medium, Color.White) }
+        ) { Txt(pc.progress, 13, FontWeight.Medium, Pal.onAccent) }
     }
     }
 }
@@ -260,12 +269,11 @@ private fun PhotoStrip(pc: PolaroidController, onMore: () -> Unit) {
                     Box(
                         Modifier
                             .size(58.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(p.card)
-                            .border(1.dp, p.line, RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(3.dp))
+                            .border(1.dp, p.line, RoundedCornerShape(3.dp))
                             .tap(enabled = !pc.busy, onClick = onMore),
                         contentAlignment = Alignment.Center,
-                    ) { GlyphView(Glyph.Plus, p.accent, 24.dp) }
+                    ) { GlyphView(Glyph.Plus, p.text, 24.dp) }
                 }
             }
         }
@@ -273,14 +281,14 @@ private fun PhotoStrip(pc: PolaroidController, onMore: () -> Unit) {
             val on = i == pc.index
             Box(Modifier.size(66.dp)) {
                 val thumb = item.thumb
-                val shape = RoundedCornerShape(14.dp)
+                val shape = RoundedCornerShape(3.dp)
                 Box(
                     Modifier
                         .size(58.dp)
                         .align(Alignment.BottomStart)
                         .clip(shape)
                         .background(p.field)
-                        .border(if (on) 2.dp else 0.5.dp, if (on) p.accent else p.line, shape)
+                        .border(if (on) 2.dp else 1.dp, if (on) p.ink else p.line, shape)
                         .tap { pc.select(i) },
                 ) {
                     if (thumb != null) {
@@ -293,10 +301,10 @@ private fun PhotoStrip(pc: PolaroidController, onMore: () -> Unit) {
                         .align(Alignment.TopEnd)
                         .size(22.dp)
                         .clip(CircleShape)
-                        .background(Color(0xCC1C1C1E))
+                        .background(p.ink)
                         .tap(enabled = !pc.busy) { pc.delete(i) },
                     contentAlignment = Alignment.Center,
-                ) { GlyphView(Glyph.Close, Color.White, 11.dp) }
+                ) { GlyphView(Glyph.Close, p.onAccent, 11.dp) }
             }
         }
     }
@@ -645,12 +653,12 @@ private fun Chips(options: List<String>, selected: Int, columns: Int, onSelect: 
                         Modifier
                             .weight(1f)
                             .height(42.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (on) p.accent.copy(alpha = 0.16f) else p.field)
-                            .border(if (on) 1.5.dp else 0.dp, if (on) p.accent else Color.Transparent, RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(if (on) p.accent else Color.Transparent)
+                            .border(1.dp, if (on) p.accent else p.line, RoundedCornerShape(4.dp))
                             .tap { onSelect(i) },
                         contentAlignment = Alignment.Center,
-                    ) { Txt(options[i], 14, FontWeight.Medium, if (on) p.accent else p.text, maxLines = 1) }
+                    ) { Txt(options[i], 14, if (on) FontWeight.Medium else FontWeight.Normal, if (on) p.onAccent else p.text, maxLines = 1) }
                 }
                 repeat(columns - row.size) { Box(Modifier.weight(1f)) }
             }
@@ -662,7 +670,7 @@ private fun Chips(options: List<String>, selected: Int, columns: Int, onSelect: 
 internal fun ToggleRow(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val p = Pal
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val bg by androidx.compose.animation.animateColorAsState(if (checked) p.accent else p.line.copy(alpha = 0.22f), tween(220), label = "toggleBg")
+    val bg by androidx.compose.animation.animateColorAsState(if (checked) p.accent else p.line, tween(220), label = "toggleBg")
     val thumbX by androidx.compose.animation.core.animateDpAsState(
         if (checked) 20.dp else 0.dp,
         androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 600f),
@@ -672,10 +680,10 @@ internal fun ToggleRow(label: String, checked: Boolean, enabled: Boolean = true,
         Modifier.fillMaxWidth().heightIn(min = 52.dp).tap(enabled) {
             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
             onChange(!checked)
-        }.padding(horizontal = 16.dp, vertical = 10.dp),
+        }.padding(horizontal = 2.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, 16, modifier = Modifier.weight(1f))
+        Txt(label, 15, modifier = Modifier.weight(1f))
         Box(
             Modifier
                 .width(51.dp)
@@ -688,9 +696,8 @@ internal fun ToggleRow(label: String, checked: Boolean, enabled: Boolean = true,
                 Modifier
                     .offset(x = thumbX)
                     .size(27.dp)
-                    .shadow(2.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(Color.White),
+                    .background(if (checked) p.onAccent else p.bg),
             )
         }
     }
@@ -749,6 +756,103 @@ private fun BoxScope.ColorDialog(current: Int, onPick: (Int) -> Unit, onClose: (
                 "十六進位色碼，例如 F6EFE4",
             )
             SoftButton("完成", onClose)
+        }
+    }
+}
+
+
+// ---------------- 食譜 (print the film recipe on the card) ----------------
+
+/** Five tools in a row; the open one is filled with ink. */
+@Composable
+private fun ToolRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val p = Pal
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        options.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(if (on) p.accent else Color.Transparent)
+                    .border(1.dp, if (on) p.accent else p.line, RoundedCornerShape(4.dp))
+                    .tap { onSelect(i) },
+                contentAlignment = Alignment.Center,
+            ) { Txt(label, 13, if (on) FontWeight.Medium else FontWeight.Normal, if (on) p.onAccent else p.text, maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+private fun RecipeSection(c: AppController) {
+    val pc = c.polaroid
+    val p = Pal
+    val st = pc.current?.state ?: PState()
+    Column {
+        if (pc.items.isNotEmpty()) {
+            val shot = st.shot
+            val (msg, good) = when {
+                shot == null -> "這張照片沒有富士相機的食譜資訊，可以選一道已存的食譜來印。" to false
+                st.printRecipe !== shot -> "正在印你選的食譜，不是照片裡的設定。" to false
+                st.matchedName.isNotBlank() -> "已從照片讀取設定 · 與「${st.matchedName}」相符" to true
+                else -> "已從照片讀取設定（沒有相符的已存食譜）" to true
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(4.dp))
+                    .background(if (good) p.okBg else p.field).padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (good) GlyphView(Glyph.Check, p.ok, 16.dp)
+                Txt(msg, 12, color = if (good) p.text else p.sub)
+            }
+        }
+        SectionLabel("印法")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecipePrint.entries.forEach { mode ->
+                Chip(mode.label, st.recipePrint == mode, {
+                    if (mode != RecipePrint.Off && st.printRecipe == null) {
+                        c.showToast("先選一道食譜，或換一張富士相機拍的照片")
+                    } else {
+                        pc.setRecipePrint(mode)
+                    }
+                })
+            }
+        }
+        Txt(
+            when (st.recipePrint) {
+                RecipePrint.Off -> "白邊不印食譜。"
+                RecipePrint.Name -> "只印食譜名稱。"
+                RecipePrint.Standard -> "名稱、白平衡和曝光補償，一行。"
+                RecipePrint.Full -> "全部參數排成規格表，白邊會加高。Wide 比例最好看。"
+            },
+            12, color = p.sub, modifier = Modifier.padding(top = 8.dp),
+        )
+        Panel(Modifier.padding(top = 18.dp)) {
+            ToggleRow("自動從照片讀取參數", pc.autoRead) { pc.changeAutoRead(it) }
+        }
+        SectionLabel("改印已存的食譜")
+        if (c.recipes.isEmpty()) {
+            Txt("還沒有存任何食譜。", 13, color = p.sub)
+        } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (st.shot != null) {
+                    item { Chip("照片的設定", st.printRecipe === st.shot, { pc.usePhotoRecipe() }) }
+                }
+                items(c.recipes, key = { it.id }) { r ->
+                    Chip(r.name.ifBlank { "未命名" }, st.printRecipe?.id == r.id && st.printRecipe !== st.shot, { pc.useSavedRecipe(r) })
+                }
+            }
+        }
+        if (st.recipeLines.isNotEmpty()) {
+            SectionLabel("會印出")
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(p.field).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                st.recipeLines.forEach { Txt(it, 13, color = p.text, serif = true) }
+            }
         }
     }
 }

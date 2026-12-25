@@ -30,8 +30,9 @@ object Photos {
                 val iso = exif.getAttribute("PhotographicSensitivity")
                     ?: exif.getAttribute(ExifInterface.TAG_ISO_SPEED_RATINGS)
                     ?: ""
+                val make = exif.getAttribute(ExifInterface.TAG_MAKE)?.trim() ?: ""
                 return Meta(
-                    make = exif.getAttribute(ExifInterface.TAG_MAKE)?.trim() ?: "",
+                    make = make,
                     model = exif.getAttribute(ExifInterface.TAG_MODEL)?.trim() ?: "",
                     lens = exif.getAttribute("LensModel")?.trim() ?: "",
                     iso = iso.trim(),
@@ -41,11 +42,23 @@ object Photos {
                         ?: exif.getAttribute(ExifInterface.TAG_DATETIME_DIGITIZED)
                         ?: exif.getAttribute(ExifInterface.TAG_DATETIME)
                         ?: "",
+                    ev = exif.getAttributeDouble(ExifInterface.TAG_EXPOSURE_BIAS_VALUE, 0.0),
+                    fuji = if (make.uppercase().contains("FUJI")) readFujiRecipe(context, uri) else null,
                 )
             }
         } catch (_: Exception) {
         }
         return Meta()
+    }
+
+    /** The film recipe a Fujifilm camera wrote into the picture, or null. */
+    private fun readFujiRecipe(context: Context, uri: Uri): com.enweilo.fujirecipes.data.Recipe? = try {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val exif = androidx.exifinterface.media.ExifInterface(input)
+            FujiMakerNote.parse(exif.getAttributeBytes(androidx.exifinterface.media.ExifInterface.TAG_MAKER_NOTE))
+        }
+    } catch (_: Throwable) {
+        null
     }
 
     /** The picture, turned upright and no larger than [maxSide] on its long edge. */

@@ -89,14 +89,11 @@ fun BakeTab(c: AppController) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topInset() + 16.dp, bottom = 130.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = topInset() + 18.dp, bottom = 130.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Column(Modifier.padding(start = 6.dp)) {
-                Txt("烘焙", 34, FontWeight.Bold)
-                Txt("把 RAW 交給相機，用食譜烘出正宗的富士色", 15, color = p.sub)
-            }
+            Masthead("烘焙 · RAW 轉檔", "相機烘焙", "把 RAW 交給相機，用食譜烘出正宗的富士色", Modifier.padding(horizontal = 4.dp))
         }
 
         // ---- the camera ----
@@ -145,8 +142,8 @@ fun BakeTab(c: AppController) {
                 itemsIndexed(b.items, key = { _, it -> it.uri.toString() }) { i, item ->
                     val sel = i == b.index
                     Box(
-                        Modifier.size(58.dp).clip(RoundedCornerShape(12.dp))
-                            .border(if (sel) 2.5.dp else 0.dp, if (sel) p.accent else Color.Transparent, RoundedCornerShape(12.dp))
+                        Modifier.size(58.dp).clip(RoundedCornerShape(3.dp))
+                            .border(if (sel) 2.dp else 1.dp, if (sel) p.ink else p.line, RoundedCornerShape(3.dp))
                             .background(p.field)
                             .pointerInput(i) {
                                 detectTapGestures(
@@ -160,7 +157,7 @@ fun BakeTab(c: AppController) {
                 }
                 item {
                     Box(
-                        Modifier.size(58.dp).clip(RoundedCornerShape(12.dp)).background(p.field).tap { picker.launch(arrayOf("*/*")) },
+                        Modifier.size(58.dp).clip(RoundedCornerShape(3.dp)).border(1.dp, p.line, RoundedCornerShape(3.dp)).tap { picker.launch(arrayOf("*/*")) },
                         contentAlignment = Alignment.Center,
                     ) { GlyphView(Glyph.Plus, p.sub, 22.dp) }
                 }
@@ -174,8 +171,8 @@ fun BakeTab(c: AppController) {
                     val sel = r.id == b.recipeId
                     Row(
                         Modifier.height(40.dp).clip(CircleShape)
-                            .background(if (sel) p.accent.copy(alpha = 0.16f) else p.card)
-                            .border(if (sel) 1.5.dp else 0.7.dp, if (sel) p.accent else p.line, CircleShape)
+                            .background(if (sel) p.accent else Color.Transparent)
+                            .border(1.dp, if (sel) p.accent else p.line, CircleShape)
                             .tap {
                                 if (!sel) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 b.chooseRecipe(r.id)
@@ -185,7 +182,7 @@ fun BakeTab(c: AppController) {
                     ) {
                         Box(Modifier.size(9.dp).clip(CircleShape).background(Tables.simColor(Tables.normalizeFilm(r.filmSim))))
                         Spacer(Modifier.width(8.dp))
-                        Txt(r.name.ifEmpty { "未命名" }, 14, if (sel) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+                        Txt(r.name.ifEmpty { "未命名" }, 14, if (sel) FontWeight.Medium else FontWeight.Normal, if (sel) p.onAccent else p.text, maxLines = 1)
                     }
                 }
             }
@@ -237,8 +234,8 @@ private fun BakeStage(c: AppController, onAdd: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().aspectRatio(ratio.coerceIn(0.6f, 1.8f))
             .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
-            .clip(RoundedCornerShape(22.dp))
-            .background(if (p.dark) Color(0xFF1E1C1A) else Color(0xFFE9E4DC))
+            .clip(RoundedCornerShape(4.dp))
+            .background(p.stage)
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
                     holding = true
