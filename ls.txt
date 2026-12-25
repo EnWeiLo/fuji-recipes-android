@@ -1,0 +1,19 @@
+/data/local/tmp:
+total 16
+drwxrwx--x 2 shell shell 4096 2026-12-25 06:34 .
+drwxr-x--x 5 root  root  4096 2026-12-25 06:34 ..
+
+/sdcard/Pictures/rendercheck:
+total 1612
+-rwxrwx--- 1 u0_a124 media_rw 138277 2026-12-25 06:37 m_01_list.jpg
+-rwxrwx--- 1 u0_a124 media_rw 122329 2026-12-25 06:37 m_02_detail.jpg
+-rwxrwx--- 1 u0_a124 media_rw 123487 2026-12-25 06:37 m_03_import.jpg
+-rwxrwx--- 1 u0_a124 media_rw 115587 2026-12-25 06:37 m_04_polaroid_standard.jpg
+-rwxrwx--- 1 u0_a124 media_rw 136073 2026-12-25 06:37 m_05_polaroid_full.jpg
+-rwxrwx--- 1 u0_a124 media_rw 149870 2026-12-25 06:37 m_05b_polaroid_recipe_tool.jpg
+-rwxrwx--- 1 u0_a124 media_rw 152642 2026-12-25 06:37 m_05c_polaroid_recipe_tool_scrolled.jpg
+-rwxrwx--- 1 u0_a124 media_rw 130366 2026-12-25 06:37 m_06_camera.jpg
+-rwxrwx--- 1 u0_a124 media_rw 102846 2026-12-25 06:37 m_07_bake.jpg
+-rwxrwx--- 1 u0_a124 media_rw 143206 2026-12-25 06:37 m_08_settings.jpg
+-rwxrwx--- 1 u0_a124 media_rw 138233 2026-12-25 06:37 m_09_dark_list.jpg
+-rwxrwx--- 1 u0_a124 media_rw 122916 2026-12-25 06:37 m_10_dark_detail.jpg

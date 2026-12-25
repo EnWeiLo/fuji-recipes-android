@@ -1,0 +1,19 @@
+ok caveat.ttf 53364
+ok sharetechmono.ttf 19288
+ok zenmaru.ttf 2409676
+ok kiwimaru.ttf 2869508
+ok yuji.ttf 4828596
+total 27064
+drwxr-xr-x 2 runner runner    4096 Dec 25 06:34 .
+drwxr-xr-x 3 runner runner    4096 Dec 25 06:34 ..
+-rw-r--r-- 1 runner runner   53364 Dec 25 06:34 caveat.ttf
+-rw-r--r-- 1 runner runner 5142324 Dec 25 06:34 chen.ttf
+-rw-r--r-- 1 runner runner 2509428 Dec 25 06:34 genryu_b.otf
+-rw-r--r-- 1 runner runner 2477584 Dec 25 06:34 genryu_h.otf
+-rw-r--r-- 1 runner runner 2529324 Dec 25 06:34 genryu_m.otf
+-rw-r--r-- 1 runner runner 2522128 Dec 25 06:34 genryu_sb.otf
+-rw-r--r-- 1 runner runner 2325812 Dec 25 06:34 huninn.ttf
+-rw-r--r-- 1 runner runner 2869508 Dec 25 06:34 kiwimaru.ttf
+-rw-r--r-- 1 runner runner   19288 Dec 25 06:34 sharetechmono.ttf
+-rw-r--r-- 1 runner runner 4828596 Dec 25 06:34 yuji.ttf
+-rw-r--r-- 1 runner runner 2409676 Dec 25 06:34 zenmaru.ttf

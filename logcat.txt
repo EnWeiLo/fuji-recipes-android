@@ -1,0 +1,7 @@
+--------- beginning of main
+12-25 06:37:20.356  2481  2500 I TestRunner: run started: 2 tests
+12-25 06:37:20.357  2481  2500 I TestRunner: started: parser(com.enweilo.fujirecipes.MagazineShotTest)
+12-25 06:37:20.372  2481  2500 I TestRunner: finished: parser(com.enweilo.fujirecipes.MagazineShotTest)
+12-25 06:37:20.373  2481  2500 I TestRunner: started: screens(com.enweilo.fujirecipes.MagazineShotTest)
+12-25 06:37:48.858  2481  2500 I TestRunner: finished: screens(com.enweilo.fujirecipes.MagazineShotTest)
+12-25 06:37:48.864  2481  2500 I TestRunner: run finished: 2 tests, 0 failed, 0 ignored
