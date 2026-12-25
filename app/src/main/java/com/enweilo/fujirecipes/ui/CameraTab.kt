@@ -111,7 +111,7 @@ fun CameraTab(c: AppController, onPickRecipe: (SheetSpec) -> Unit, onAskWrite: (
                                     .background(if (on) p.accent else p.field)
                                     .tap { c.camSlot = slot },
                                 contentAlignment = Alignment.Center,
-                            ) { Txt("C$slot", 14, FontWeight.SemiBold, if (on) Color.White else p.text) }
+                            ) { Txt("C$slot", 15, FontWeight.Medium, if (on) p.onAccent else p.text, serif = true) }
                         }
                     }
                 }

@@ -127,7 +127,7 @@ fun BakeTab(c: AppController) {
                         Box(
                             Modifier.clip(CircleShape).background(p.accent).tap(c.camStatus == CamStatus.Disconnected) { c.connectCamera() }
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
-                        ) { Txt("連接", 14, FontWeight.SemiBold, Color.White) }
+                        ) { Txt("連接", 14, FontWeight.Medium, p.onAccent) }
                     }
                 }
             }
@@ -253,7 +253,7 @@ private fun BakeStage(c: AppController, onAdd: () -> Unit) {
                 OvenDrawing(baking = false, modifier = Modifier.size(150.dp, 118.dp))
                 Box(
                     Modifier.clip(CircleShape).background(p.accent).tap(onClick = onAdd).padding(horizontal = 22.dp, vertical = 11.dp),
-                ) { Txt("加入 RAW 檔（.RAF）", 15, FontWeight.SemiBold, Color.White) }
+                ) { Txt("加入 RAW 檔（.RAF）", 15, FontWeight.Medium, p.onAccent) }
                 Txt("必須是接著的這台相機拍的", 12, color = p.sub)
             }
             return@Box
@@ -285,7 +285,7 @@ private fun BakeStage(c: AppController, onAdd: () -> Unit) {
             Box(
                 Modifier.align(Alignment.TopEnd).padding(10.dp).clip(CircleShape).background(p.accent).tap { b.bake() }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
-            ) { Txt("再試一次", 12, FontWeight.SemiBold, Color.White) }
+            ) { Txt("再試一次", 12, FontWeight.Medium, p.onAccent) }
         }
         // the oven
         val k by animateFloatAsState(if (b.stage >= 0) 1f else 0f, tween(260), label = "oven")

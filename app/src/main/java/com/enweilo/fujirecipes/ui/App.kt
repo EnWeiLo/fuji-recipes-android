@@ -45,6 +45,8 @@ fun App(c: AppController) {
         else -> isSystemInDarkTheme()
     }
     val palette = if (dark) DarkPalette else LightPalette
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val serif = remember { loadSerif(context.applicationContext) }
 
     val view = LocalView.current
     val camera = false
@@ -73,7 +75,7 @@ fun App(c: AppController) {
         }
     }
 
-    CompositionLocalProvider(LocalPalette provides palette, LocalMotion provides c.bgMotion) {
+    CompositionLocalProvider(LocalPalette provides palette, LocalMotion provides c.bgMotion, LocalSerif provides serif) {
         Box(Modifier.fillMaxSize().background(palette.bg)) {
             val nav = Nav(c.stack.lastOrNull(), c.stack.size)
             AnimatedContent(

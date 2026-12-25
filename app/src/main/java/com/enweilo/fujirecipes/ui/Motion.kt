@@ -91,7 +91,7 @@ fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Un
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(p.field)
             .padding(3.dp),
     ) {
@@ -102,7 +102,7 @@ fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Un
                 .offset(x = segW * x)
                 .width(segW)
                 .height(40.dp)
-                .clip(RoundedCornerShape(13.dp))
+                .clip(RoundedCornerShape(4.dp))
                 .background(p.accent),
         )
         Row {
@@ -117,7 +117,7 @@ fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Un
                             onSelect(i)
                         },
                     contentAlignment = Alignment.Center,
-                ) { Txt(label, 15, FontWeight.Medium, if (on) Color.White else p.text, maxLines = 1) }
+                ) { Txt(label, 15, FontWeight.Medium, if (on) p.onAccent else p.text, maxLines = 1) }
             }
         }
     }
@@ -175,8 +175,8 @@ fun StepSlider(label: String, options: List<String>, value: String, onChange: (S
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Txt(label, 16, modifier = Modifier.weight(1f))
-            Txt(value, 16, FontWeight.SemiBold, if (value == "0") p.sub else p.accent)
+            Txt(label, 15, FontWeight.Normal, p.sub, modifier = Modifier.weight(1f))
+            Txt(value, 17, FontWeight.Medium, if (value == "0") p.sub else p.text, serif = true)
         }
         Canvas(
             Modifier
@@ -219,7 +219,7 @@ fun StepSlider(label: String, options: List<String>, value: String, onChange: (S
             // thumb
             val r = 13.dp.toPx() * grow
             drawCircle(Color.Black.copy(alpha = 0.16f), radius = r + 1.5.dp.toPx(), center = Offset(thumbX, cy + 1.5.dp.toPx()))
-            drawCircle(Color.White, radius = r, center = Offset(thumbX, cy))
+            drawCircle(p.bg, radius = r, center = Offset(thumbX, cy))
             drawCircle(p.accent.copy(alpha = 0.9f), radius = 4.dp.toPx(), center = Offset(thumbX, cy))
         }
     }

@@ -79,13 +79,18 @@ fun Txt(
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
     align: TextAlign = TextAlign.Unspecified,
+    serif: Boolean = size >= 22,
+    tracking: Float = 0f,
 ) {
     BasicText(
         text,
         modifier,
         style = TextStyle(
             color = color, fontSize = size.sp, fontWeight = weight, textAlign = align,
-            letterSpacing = if (size >= 24) (-0.6).sp else if (size <= 12) 0.2.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+            fontFamily = if (serif) Serif else null,
+            letterSpacing = if (tracking != 0f) tracking.sp
+            else if (serif) androidx.compose.ui.unit.TextUnit.Unspecified
+            else if (size <= 12) 0.2.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
         ),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
@@ -109,35 +114,12 @@ fun GlassScreen(
 ) {
     val backdrop = rememberLayerBackdrop()
     val p = Pal
-    val drift: androidx.compose.runtime.State<Float>? = if (LocalMotion.current) {
-        androidx.compose.animation.core.rememberInfiniteTransition(label = "drift").animateFloat(
-            0f, 1f,
-            androidx.compose.animation.core.infiniteRepeatable(
-                androidx.compose.animation.core.tween(24000, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                androidx.compose.animation.core.RepeatMode.Reverse,
-            ),
-            label = "d",
-        )
-    } else null
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
                 .fillMaxSize()
                 .layerBackdrop(backdrop)
-                .background(p.bg)
-                .drawBehind {
-                    val d = drift?.value ?: 0.5f
-                    val ca = Offset(size.width * (1.0f - 0.35f * d), size.height * (0.02f + 0.14f * d))
-                    val cb = Offset(size.width * (0.0f + 0.4f * d), size.height * (0.80f - 0.14f * d))
-                    drawCircle(
-                        Brush.radialGradient(listOf(p.blobA, Color.Transparent), ca, size.width * 0.95f),
-                        radius = size.width * 0.95f, center = ca,
-                    )
-                    drawCircle(
-                        Brush.radialGradient(listOf(p.blobB, Color.Transparent), cb, size.width * 1.05f),
-                        radius = size.width * 1.05f, center = cb,
-                    )
-                },
+                .background(p.bg),
             content = content,
         )
         bars(backdrop)
@@ -164,7 +146,7 @@ fun GlassCircleButton(
             .tap(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        GlyphView(glyph, if (accent) Color.White else if (danger) p.danger else p.text, 22.dp)
+        GlyphView(glyph, if (accent) p.onAccent else if (danger) p.danger else p.text, 22.dp)
     }
 }
 
@@ -188,14 +170,25 @@ fun GlassTextButton(
             .padding(horizontal = sidePadding),
         contentAlignment = Alignment.Center,
     ) {
-        Txt(text, 16, FontWeight.SemiBold, if (accent) Color.White else p.text, maxLines = 1)
+        Txt(text, 16, FontWeight.Medium, if (accent) p.onAccent else p.text, maxLines = 1)
     }
 }
 
 /** Big full-width action button (glass, tinted with the accent colour). */
 @Composable
 fun BigAction(text: String, backdrop: Backdrop, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    GlassTextButton(text, backdrop, onClick, modifier.fillMaxWidth(), accent = true, enabled = enabled, height = 54.dp)
+    val p = Pal
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(p.accent)
+            .tap(enabled, onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Txt(text, 16, FontWeight.Medium, p.onAccent, maxLines = 1)
+    }
 }
 
 /** Quiet button on a plain surface. */
@@ -206,8 +199,8 @@ fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(p.field)
+            .clip(RoundedCornerShape(4.dp))
+            .border(1.dp, if (danger) p.danger else p.ink, RoundedCornerShape(4.dp))
             .tap(enabled, onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -223,25 +216,26 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(p.card)
-            .border(
-                0.7.dp,
-                Brush.verticalGradient(listOf(if (p.dark) Color(0x33FFFFFF) else Color(0xCCFFFFFF), p.line)),
-                RoundedCornerShape(22.dp),
-            ),
+            .drawBehind {
+                drawRect(p.ink, size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+                drawRect(
+                    p.line,
+                    topLeft = Offset(0f, size.height - 1.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()),
+                )
+            },
         content = content,
     )
 }
 
 @Composable
 fun SectionLabel(text: String) {
-    Txt(text, 13, FontWeight.SemiBold, Pal.sub, Modifier.padding(start = 8.dp, top = 22.dp, bottom = 8.dp))
+    Txt(text, 11, FontWeight.Medium, Pal.sub, Modifier.padding(start = 2.dp, top = 26.dp, bottom = 8.dp), tracking = 2f)
 }
 
 @Composable
 fun Divider() {
-    Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(0.5.dp).background(Pal.line))
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Pal.line))
 }
 
 /** One line in a panel: label on the left, value on the right, optional tiny meter. */
@@ -249,15 +243,15 @@ fun Divider() {
 fun ValueRow(label: String, value: String, meter: Float? = null) {
     val p = Pal
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 2.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, 16, color = p.text, modifier = Modifier.weight(1f))
+        Txt(label, 15, color = p.sub, modifier = Modifier.weight(1f))
         if (meter != null) {
             Meter(meter)
             Box(Modifier.width(12.dp))
         }
-        Txt(value, 16, FontWeight.Medium, p.sub, maxLines = 1)
+        Txt(value, 17, FontWeight.Medium, p.text, maxLines = 1, serif = true)
     }
 }
 
@@ -265,11 +259,11 @@ fun ValueRow(label: String, value: String, meter: Float? = null) {
 fun PickRow(label: String, value: String, onClick: () -> Unit) {
     val p = Pal
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).tap(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).tap(onClick = onClick).padding(horizontal = 2.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, 16, modifier = Modifier.weight(1f))
-        Txt(value, 16, FontWeight.Medium, p.accent, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
+        Txt(label, 15, color = p.sub, modifier = Modifier.weight(1f))
+        Txt(value, 17, FontWeight.Medium, p.text, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp), serif = true)
         GlyphView(Glyph.Chevron, p.sub, 16.dp)
     }
 }
@@ -284,6 +278,7 @@ fun Field(
     number: Boolean = false,
     minHeight: Dp = 48.dp,
     size: Int = 16,
+    transparent: Boolean = false,
 ) {
     val p = Pal
     BasicTextField(
@@ -299,8 +294,8 @@ fun Field(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = minHeight)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(p.field)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(if (transparent) Color.Transparent else p.field)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
             ) {
@@ -314,7 +309,7 @@ fun Field(
 @Composable
 fun Tag(text: String) {
     val p = Pal
-    Box(Modifier.clip(CircleShape).background(p.field).padding(horizontal = 10.dp, vertical = 4.dp)) {
+    Box(Modifier.clip(CircleShape).border(1.dp, p.line, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) {
         Txt(text, 12, FontWeight.Medium, p.sub, maxLines = 1)
     }
 }
@@ -370,14 +365,14 @@ fun BoxScope.PickerSheet(spec: SheetSpec?, backdrop: Backdrop, onDismiss: () -> 
                 .navigationBarsPadding()
                 .padding(horizontal = 10.dp, vertical = 10.dp)
                 .fillMaxWidth()
-                .glass(backdrop, radius = 32.dp, fill = p.sheet)
+                .glass(backdrop, radius = 10.dp, fill = p.sheet)
                 .clickable(interactionSource = none, indication = null, onClick = {}),
         ) {
             Box(
                 Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp)
                     .width(36.dp).height(4.dp).clip(CircleShape).background(p.sub.copy(alpha = 0.35f)),
             )
-            Txt(s.title, 17, FontWeight.SemiBold, modifier = Modifier.padding(start = 24.dp, top = 14.dp, bottom = 8.dp, end = 24.dp))
+            Txt(s.title, 22, FontWeight.SemiBold, modifier = Modifier.padding(start = 24.dp, top = 14.dp, bottom = 8.dp, end = 24.dp))
             LazyColumn(Modifier.heightIn(max = 400.dp), state = listState, contentPadding = PaddingValues(bottom = 12.dp)) {
                 itemsIndexed(s.options) { index, label ->
                     val chosen = index == s.selected
@@ -389,7 +384,7 @@ fun BoxScope.PickerSheet(spec: SheetSpec?, backdrop: Backdrop, onDismiss: () -> 
                             .padding(horizontal = 24.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Txt(label, 17, if (chosen) FontWeight.SemiBold else FontWeight.Normal, if (chosen) p.accent else p.text, Modifier.weight(1f))
+                        Txt(label, 17, if (chosen) FontWeight.Medium else FontWeight.Normal, p.text, Modifier.weight(1f), serif = chosen)
                         if (chosen) GlyphView(Glyph.Check, p.accent, 20.dp)
                     }
                 }
@@ -430,18 +425,19 @@ fun BoxScope.ConfirmDialog(
                     scaleX = k
                     scaleY = k
                 }
-                .clip(RoundedCornerShape(28.dp))
-                .background(if (p.dark) Color(0xFF26262C) else Color(0xFFFBFAF8))
+                .clip(RoundedCornerShape(6.dp))
+                .background(p.sheet)
                 .clickable(interactionSource = none, indication = null, onClick = {})
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Txt(title, 19, FontWeight.SemiBold)
+            Txt(title, 22, FontWeight.SemiBold)
             Txt(message, 15, color = p.sub)
             Box(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SoftButton("取消", onDismiss, Modifier.weight(1f))
-                SoftButton(confirmText, { onConfirm(); onDismiss() }, Modifier.weight(1f), danger = danger)
+                if (danger) SoftButton(confirmText, { onConfirm(); onDismiss() }, Modifier.weight(1f), danger = true)
+                else InkButton(confirmText, { onConfirm(); onDismiss() }, Modifier.weight(1f))
             }
         }
     }
@@ -454,9 +450,72 @@ fun BoxScope.ToastPill(text: String) {
             .align(Alignment.TopCenter)
             .padding(top = topInset() + 12.dp)
             .clip(CircleShape)
-            .background(Color(0xE61C1C1E))
+            .background(Pal.ink)
             .padding(horizontal = 18.dp, vertical = 10.dp),
     ) {
-        Txt(text, 15, FontWeight.Medium, Color.White)
+        Txt(text, 15, FontWeight.Medium, Pal.onAccent)
     }
+}
+
+/** Solid black (in dark mode: paper-white) button, the main action of a section. */
+@Composable
+fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, height: Dp = 48.dp) {
+    val p = Pal
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(4.dp))
+            .background(p.accent)
+            .tap(enabled, onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Txt(text, 16, FontWeight.Medium, p.onAccent, maxLines = 1)
+    }
+}
+
+/** Small round choice, filled when chosen (filters, recipe pick, print style). */
+@Composable
+fun Chip(text: String, chosen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val p = Pal
+    Box(
+        modifier
+            .height(34.dp)
+            .clip(CircleShape)
+            .then(if (chosen) Modifier.background(p.accent) else Modifier.border(1.dp, p.line, CircleShape))
+            .tap(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Txt(text, 13, if (chosen) FontWeight.Medium else FontWeight.Normal, if (chosen) p.onAccent else p.text, maxLines = 1)
+    }
+}
+
+/** Ink switch. */
+@Composable
+fun InkSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+    val p = Pal
+    val x by androidx.compose.animation.core.animateDpAsState(if (on) 23.dp else 3.dp, label = "sw")
+    Box(
+        Modifier
+            .width(48.dp)
+            .height(28.dp)
+            .clip(CircleShape)
+            .background(if (on) p.accent else p.line)
+            .tap { onChange(!on) },
+    ) {
+        Box(
+            Modifier
+                .padding(start = x, top = 3.dp)
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(if (on) p.onAccent else p.bg),
+        )
+    }
+}
+
+/** Small letter-spaced caption above a title, e.g. "NO.12 · 冬日光影". */
+@Composable
+fun Kicker(text: String, modifier: Modifier = Modifier, color: Color = Pal.sub) {
+    Txt(text, 11, FontWeight.Normal, color, modifier, maxLines = 1, tracking = 2f)
 }

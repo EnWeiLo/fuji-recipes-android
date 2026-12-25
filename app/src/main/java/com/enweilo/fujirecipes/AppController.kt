@@ -318,6 +318,104 @@ class AppController(private val app: Application) {
         showToast("已刪除")
     }
 
+    // ---------------- paste / share import ----------------
+
+    /** Recipes found in pasted or shared text, waiting for the user to pick which to keep. */
+    class PendingImport(val recipes: List<Recipe>, val source: String)
+
+    var pendingImport by mutableStateOf<PendingImport?>(null)
+        private set
+
+    private var lastClipStamp = prefs.getLong("clipStamp", 0L)
+    private var skipNextClip = false
+
+    /** We just copied a recipe ourselves: don't offer to import it back. */
+    fun ignoreClipboardOnce() {
+        skipNextClip = true
+    }
+
+    /**
+     * The app got focus: if the clipboard holds new recipe text, offer to import it.
+     * Uses the clip's timestamp so the same clip is only looked at once.
+     */
+    fun checkClipboard(cm: android.content.ClipboardManager) {
+        val d = cm.primaryClipDescription ?: return
+        if (!d.hasMimeType("text/*")) return
+        val stamp = d.timestamp
+        if (stamp == lastClipStamp) return
+        lastClipStamp = stamp
+        prefs.edit().putLong("clipStamp", stamp).apply()
+        if (skipNextClip) {
+            skipNextClip = false
+            return
+        }
+        val text = runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(app)?.toString() }.getOrNull()
+        if (com.enweilo.fujirecipes.data.RecipeText.looksLikeRecipe(text)) offerImport(text!!, "剪貼簿")
+    }
+
+    /** The 貼上匯入 button. */
+    fun importFromClipboard(manual: Boolean) {
+        val cm = app.getSystemService(android.content.ClipboardManager::class.java) ?: return
+        val text = runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(app)?.toString() }.getOrNull()
+        if (!com.enweilo.fujirecipes.data.RecipeText.looksLikeRecipe(text)) {
+            if (manual) showToast("剪貼簿裡沒有食譜文字")
+            return
+        }
+        offerImport(text!!, "剪貼簿")
+    }
+
+    /** Text shared to the app from another app (e.g. Claude's share button). */
+    fun importSharedText(text: String) {
+        if (!com.enweilo.fujirecipes.data.RecipeText.looksLikeRecipe(text)) {
+            showToast("這段文字裡沒有食譜")
+            return
+        }
+        tab = Tab.Recipes
+        stack.clear()
+        offerImport(text, "分享")
+    }
+
+    private fun offerImport(text: String, source: String) {
+        val found = com.enweilo.fujirecipes.data.RecipeText.parse(text)
+        if (found.isEmpty()) {
+            showToast("讀不到食譜內容")
+            return
+        }
+        pendingImport = PendingImport(found, source)
+    }
+
+    fun dismissImport() {
+        pendingImport = null
+    }
+
+    /** Keeps the chosen recipes. A recipe with the same name gets the new settings and keeps its photos. */
+    fun confirmImport(chosen: List<Recipe>) {
+        pendingImport = null
+        if (chosen.isEmpty()) return
+        var list = recipes
+        val now = System.currentTimeMillis()
+        var added = 0
+        var updated = 0
+        for (r in chosen) {
+            val index = list.indexOfFirst { it.name.isNotBlank() && it.name.equals(r.name, ignoreCase = true) }
+            if (index >= 0) {
+                list = list.mapIndexed { i, old -> if (i == index) r.copy(id = old.id, photos = old.photos, createdAt = old.createdAt, updatedAt = now) else old }
+                updated++
+            } else {
+                list = listOf(r.copy(updatedAt = now, createdAt = now)) + list
+                added++
+            }
+        }
+        recipes = list
+        persist()
+        showToast(
+            listOfNotNull(
+                if (added > 0) "新增 $added 道" else null,
+                if (updated > 0) "更新 $updated 道" else null,
+            ).joinToString("、"),
+        )
+    }
+
     // ---------------- import / export ----------------
 
     fun exportTo(uri: Uri) {
